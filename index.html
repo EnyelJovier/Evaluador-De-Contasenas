@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 8 13v19c0 14 10 24 24 29 14-5 24-15 24-29V13z' fill='%230a2342' stroke='%2319d3a2' stroke-width='4'/%3E%3Crect x='22' y='30' width='20' height='16' rx='3' fill='%2319d3a2'/%3E%3Cpath d='M25 30v-5a7 7 0 0 1 14 0v5' fill='none' stroke='%2319d3a2' stroke-width='3'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evaluador de contraseñas — UCE Ciberseguridad</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#0c1b33;--mute:#51627d;--line:#d5dde9;--navy:#0a2342;--navy2:#123a6b;--cy:#0fb5c9;--gr:#1f9d63;--field:#f6f8fb;
+--c0:#d64545;--c1:#e8782a;--c2:#d9a400;--c3:#2f9e5b;--c4:#0fb5c9;--ok:#1f9d63;--bad:#c0392b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071426;--card:#0e2039;--ink:#e6eef9;--mute:#9db0cb;--line:#1f3555;--field:#0a1a30;--ok:#3ccf8e;--bad:#ff7b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#071426;--card:#0e2039;--ink:#e6eef9;--mute:#9db0cb;--line:#1f3555;--field:#0a1a30;--ok:#3ccf8e;--bad:#ff7b6b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+header{background:linear-gradient(135deg,#0a2342,#123a6b);color:#fff;padding:28px 20px 34px;border-bottom:4px solid var(--cy)}
+.wrap{max-width:1040px;margin:0 auto}
+.badge{display:inline-block;font-size:.82rem;padding:5px 12px;border:1px solid rgba(255,255,255,.35);border-radius:99px;color:#bfeef5;margin-bottom:14px}
+h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15;letter-spacing:-.01em}
+header p{margin:0;max-width:62ch;color:#cfe0f5}
+main{max-width:1040px;margin:-18px auto 0;padding:0 16px 32px;display:grid;gap:18px;grid-template-columns:1fr 1fr}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+section.full{grid-column:1/-1}
+h2{margin:0 0 4px;font-size:1.15rem}
+.sub{margin:0 0 14px;color:var(--mute);font-size:.9rem}
+.row{display:flex;gap:8px}
+input[type=text],input[type=password],select{width:100%;padding:12px 13px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit}
+input.mono,.out{font-family:ui-monospace,Consolas,monospace}
+input:focus-visible,button:focus-visible,select:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--cy);outline-offset:1px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:10px 14px;white-space:nowrap}
+button.pri{background:var(--navy2);border-color:var(--navy2);color:#fff}
+button.pri:hover{background:var(--navy)}
+.bar{height:12px;background:var(--field);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:16px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--c0);transition:width .25s,background .25s}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lvl b{font-size:1.3rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.stat span{display:block;font-size:.8rem;color:var(--mute)}
+.stat strong{font-size:1.05rem}
+.note{font-size:.8rem;color:var(--mute);margin:10px 0 0}
+ul.crit{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.crit li{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--field)}
+ul.crit li.ok{border-color:var(--ok)}
+ul.crit li.no{border-color:var(--bad)}
+.ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;color:#fff;background:var(--mute)}
+.ok .ic{background:var(--ok)}.no .ic{background:var(--bad)}
+.crit small{display:block;color:var(--mute)}
+.no small{color:var(--bad)}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button[aria-pressed=true]{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.ctl{display:grid;gap:10px;margin-bottom:14px}
+.ctl label{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.ctl input[type=range]{flex:1;accent-color:var(--cy)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px}
+.out{padding:12px;border:1px dashed var(--cy);border-radius:8px;background:var(--field);word-break:break-all;min-height:48px;font-size:1.05rem}
+.msg{padding:12px 14px;border-radius:8px;border:1px solid var(--line);margin-top:12px;background:var(--field)}
+.msg.bad{border-color:var(--bad)}.msg.warn{border-color:var(--c2)}.msg.good{border-color:var(--ok)}
+.two{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.sr{position:absolute;left:-9999px}
+footer{background:var(--navy);color:#cfe0f5;padding:22px 16px;border-top:4px solid var(--cy);font-size:.9rem}
+footer .grid{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+footer b{color:#fff;display:block;margin-bottom:3px}
+[contenteditable]{display:block;min-height:1.6em;padding:4px 8px;border-radius:6px;border:1px dashed rgba(255,255,255,.35);color:#fff}
+[contenteditable]:empty:before{content:attr(data-ph);color:#8fa6c6}
+.copy{margin-top:14px;color:#8fa6c6;font-size:.8rem}
+[hidden]{display:none!important}
+.brand{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.brand h1{margin:0}
+.brand svg.logo{flex:none;width:62px;height:62px}
+#uceLogo{flex:none;background:#fff;border-radius:10px;padding:6px 10px;display:flex;align-items:center}
+#uceLogo img{height:44px;width:auto;display:block}
+.ic2{width:22px;height:22px;vertical-align:-4px;margin-right:8px;fill:none;stroke:var(--cy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:10px}
+.top button,.nav button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)}
+.nav{display:flex;gap:6px;margin-top:18px}
+.nav button[aria-pressed=true]{background:var(--cy);color:#06202b;border-color:var(--cy);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+.tw{overflow-x:auto}
+td.t{font-weight:700}
+.t0{color:var(--c0)}.t1{color:var(--c1)}.t2{color:var(--c2)}.t3{color:var(--ok)}
+.edu{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.edu>div{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:14px}
+.edu h3{margin:0 0 6px;font-size:1.05rem}
+.edu p{margin:6px 0}
+@media (max-width:760px){main,.two,footer .grid,.stats,.edu{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+/* ===== Diseño renovado ===== */
+body{background:radial-gradient(900px 480px at 92% 300px,rgba(15,181,201,.13),transparent),radial-gradient(700px 420px at 4% 720px,rgba(31,157,99,.10),transparent),var(--bg)}
+header{position:relative;overflow:hidden;padding:36px 20px 70px;background:radial-gradient(600px 300px at 90% 0,rgba(15,181,201,.45),transparent 70%),radial-gradient(500px 260px at 0 100%,rgba(25,211,162,.22),transparent 70%),linear-gradient(135deg,#061a35,#0f3566);border-bottom:0}
+header::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:34px 34px;-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#2f7bff,#0fb5c9,#3ddc97)}
+header .wrap{position:relative;z-index:1}
+.badge{background:rgba(61,220,151,.09);border-color:rgba(61,220,151,.45);color:#c9fbe6;letter-spacing:.01em}
+.brand h1{font-size:clamp(1.9rem,5.2vw,2.9rem);font-weight:800;letter-spacing:-.025em;background:linear-gradient(90deg,#fff 30%,#a5f3ff 70%,#7dffc4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand svg.logo{width:68px;height:68px}
+#uceLogo{box-shadow:0 8px 22px rgba(0,0,0,.3);border-radius:14px}
+header p{font-size:1.05rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips span{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:99px;font-size:.84rem;color:#e8f6ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(6px)}
+.chips span::before{content:"";width:7px;height:7px;border-radius:50%;background:#3ddc97;box-shadow:0 0 9px #3ddc97}
+.top button,.nav button{border-radius:99px;backdrop-filter:blur(6px)}
+.nav{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);padding:4px;border-radius:99px;display:inline-flex}
+.nav button{border:0;background:transparent;padding:9px 20px}
+.nav button[aria-pressed=true]{background:linear-gradient(135deg,#19d3a2,#0fb5c9);color:#04222b;box-shadow:0 6px 16px -6px rgba(25,211,162,.8)}
+main{margin-top:-44px;gap:20px}
+section{border-radius:18px;padding:24px;position:relative;box-shadow:0 14px 34px -16px rgba(10,35,66,.35);transition:transform .2s,box-shadow .2s}
+section::before{content:"";position:absolute;left:24px;right:24px;top:0;height:3px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,#2f7bff,#0fb5c9,#3ddc97)}
+section:hover{transform:translateY(-2px);box-shadow:0 20px 40px -16px rgba(10,35,66,.45)}
+h2{font-size:1.3rem;letter-spacing:-.01em;display:flex;align-items:center;gap:2px}
+.ic2{flex:none;width:36px;height:36px;padding:7px;border-radius:11px;background:color-mix(in srgb,var(--cy) 16%,transparent);margin-right:10px;vertical-align:middle}
+button{border-radius:99px;padding:10px 18px;font-weight:600;transition:transform .15s,box-shadow .15s,border-color .15s}
+button:hover{transform:translateY(-1px);border-color:var(--cy)}
+button.pri{background:linear-gradient(135deg,#1a6fe8,#0fb5c9);border:0;color:#fff;box-shadow:0 10px 20px -10px rgba(15,181,201,.9)}
+button.pri:hover{background:linear-gradient(135deg,#2a80f5,#19d3a2)}
+input[type=text],input[type=password],select{border-radius:12px;padding:14px 16px;border-width:1.5px}
+input:focus,select:focus{border-color:var(--cy);box-shadow:0 0 0 4px color-mix(in srgb,var(--cy) 24%,transparent)}
+#pw{font-size:1.25rem;letter-spacing:.04em;padding:16px 18px}
+.bar{height:18px;border-radius:99px;margin:20px 0 10px;position:relative}
+.bar i{box-shadow:0 0 16px rgba(15,181,201,.5)}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 4px),var(--card) calc(20% - 4px) 20%)}
+.lvl b{font-size:1.7rem;letter-spacing:-.01em}
+.stat{border-radius:14px;border-left:4px solid var(--cy);padding:12px 14px}
+.stat strong{font-size:1.5rem;letter-spacing:-.01em}
+ul.crit li{border-radius:12px;padding:11px 13px;transition:transform .15s}
+ul.crit li:hover{transform:translateX(3px)}
+ul.crit li.ok{background:color-mix(in srgb,var(--ok) 10%,var(--field))}
+ul.crit li.no{background:color-mix(in srgb,var(--bad) 9%,var(--field))}
+.ic{width:24px;height:24px;font-size:.85rem}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:var(--field);border:1px solid var(--line)}
+.tabs button{border:0;background:transparent;padding:8px 18px}
+.tabs button[aria-pressed=true]{background:linear-gradient(135deg,#1a6fe8,#0fb5c9);color:#fff}
+.out{font-size:1.2rem;padding:16px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--cy) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--cy) 11%,var(--field)),var(--field))}
+.msg{border-radius:12px;border-left-width:5px;padding:14px 16px}
+th{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+tbody tr:nth-child(odd){background:var(--field)}
+td.t{font-size:1.05rem}
+.edu>div{border-radius:14px;border-left:4px solid var(--cy);transition:transform .2s,box-shadow .2s}
+.edu>div:hover{transform:translateY(-3px);box-shadow:0 14px 28px -16px rgba(10,35,66,.5)}
+.edu h3{font-size:1.1rem}
+footer{background:linear-gradient(135deg,#061a35,#0f3566);border-top:0;position:relative}
+footer::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#2f7bff,#0fb5c9,#3ddc97)}
+#thm,#lng{display:inline-flex;align-items:center;gap:8px}
+.thi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s}
+#thm:hover .thi,#lng:hover .thi{transform:rotate(30deg)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){main>section{animation:rise .55s backwards}main>section:nth-child(2){animation-delay:.07s}main>section:nth-child(3){animation-delay:.14s}main>section:nth-child(4){animation-delay:.21s}main>section:nth-child(5){animation-delay:.28s}main>section:nth-child(6){animation-delay:.35s}.edu>div{animation:rise .5s backwards}}
+@media (max-width:760px){section{padding:18px}section::before{left:18px;right:18px}header{padding:28px 16px 64px}.brand{flex-wrap:wrap}.brand svg.logo{width:56px;height:56px}}
+@media (prefers-reduced-motion:reduce){section,button,.edu>div,ul.crit li{transition:none}section:hover,.edu>div:hover,button:hover,ul.crit li:hover{transform:none}}
+/* ===== Respiro visual ===== */
+body{line-height:1.65;background:radial-gradient(900px 480px at 92% 300px,rgba(15,181,201,.06),transparent),var(--bg)}
+header{padding:44px 24px 84px;background:radial-gradient(600px 300px at 90% 0,rgba(15,181,201,.28),transparent 70%),linear-gradient(135deg,#071c38,#0f3566)}
+header::before{opacity:.4}
+.badge{background:transparent;margin-bottom:20px}
+.brand{gap:18px;margin-bottom:12px}
+header p{line-height:1.7;max-width:58ch}
+.chips{margin-top:22px;gap:10px}
+.chips span{background:transparent;backdrop-filter:none;border-color:rgba(255,255,255,.18);padding:5px 12px}
+.chips span::before{box-shadow:none}
+.nav{margin-top:26px}
+main{max-width:980px;gap:28px;margin-top:-52px;padding:0 20px 48px}
+section{padding:30px;box-shadow:0 8px 24px -18px rgba(10,35,66,.3)}
+section:hover{transform:none;box-shadow:0 8px 24px -18px rgba(10,35,66,.3)}
+section::before{left:30px;right:auto;width:44px;background:linear-gradient(90deg,#0fb5c9,#3ddc97)}
+h2{margin-bottom:6px;font-size:1.25rem}
+.sub{margin-bottom:22px;line-height:1.6}
+.ic2{background:transparent;padding:6px;width:32px;height:32px;margin-right:8px}
+.bar{height:14px;margin:24px 0 12px}
+.bar i{box-shadow:none}
+.stats{gap:14px;margin-top:20px}
+.stat{border-left-width:1px;padding:14px 16px}
+.stat strong{font-size:1.35rem}
+.note{margin-top:16px;line-height:1.6}
+ul.crit{gap:10px}
+ul.crit li{padding:12px 14px}
+ul.crit li:hover{transform:none}
+ul.crit li.ok,ul.crit li.no{background:var(--field)}
+.ctl{gap:16px;margin-bottom:20px}
+.checks{gap:10px 20px}
+.tabs{margin-bottom:22px}
+.two{gap:20px}
+.msg{margin-top:18px}
+th,td{padding:12px 14px}
+.edu{gap:22px}
+.edu>div{padding:22px;border-left-width:3px}
+.edu>div:hover{transform:none;box-shadow:none}
+.edu p{margin:10px 0;line-height:1.65}
+.edu h3{margin-bottom:10px}
+footer{padding:32px 20px}
+footer::before{opacity:.7}
+@media (max-width:760px){main{gap:20px;padding:0 14px 36px}section{padding:22px}section::before{left:22px}header{padding:32px 18px 72px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><button type="button" id="thm"><svg class="thi" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="thmT">Modo oscuro</span></button><button type="button" id="lng"><svg class="thi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="lngT">English</span></button></div>
+  <span class="badge">Proyecto académico — Ingeniería en Ciberseguridad | Universidad Central del Este (UCE)</span>
+  <div class="brand">
+    <span id="uceLogo"><img src="data:image/png;base64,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" alt="Universidad Central del Este (UCE)"></span>
+    <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Logo del proyecto: escudo con candado"><defs><linearGradient id="lgA" x1="8" y1="6" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2f7bff"/><stop offset="1" stop-color="#19d3a2"/></linearGradient><filter id="lgG" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#lgG)"><path d="M32 4 8 13v19c0 14 10 24 24 29 14-5 24-15 24-29V13z" fill="url(#lgA)" fill-opacity=".16" stroke="url(#lgA)" stroke-width="3" stroke-linejoin="round"/><path d="M32 11 14 18v14c0 10 7 18 18 22 11-4 18-12 18-22V18z" fill="none" stroke="url(#lgA)" stroke-width="1.6" stroke-linejoin="round" opacity=".65"/><path d="M25 30v-5a7 7 0 0 1 14 0v5" fill="none" stroke="url(#lgA)" stroke-width="3" stroke-linecap="round"/><rect x="21" y="30" width="22" height="17" rx="3.5" fill="url(#lgA)"/><circle cx="32" cy="37.5" r="2.5" fill="#0a2342"/><path d="M32 38.5v5" stroke="#0a2342" stroke-width="2.4" stroke-linecap="round"/></g></svg>
+    <h1>Evaluador de seguridad de contraseñas</h1>
+  </div>
+  <p>Analiza tu contraseña mientras escribes. Todo el cálculo ocurre en tu navegador: nada se envía ni se guarda en ningún servidor.</p>
+  <div class="chips"><span>100 % en tu navegador</span><span>Sin servidores</span><span>Tiempo real</span></div>
+  <div class="nav"><button type="button" id="n1" aria-pressed="true">Herramienta</button><button type="button" id="n2" aria-pressed="false">Aprende</button></div>
+</div></header>
+
+<main id="mTool">
+<section aria-labelledby="t1">
+  <h2 id="t1"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Analizar contraseña</h2>
+  <p class="sub">Escribe una contraseña para ver su nivel de seguridad.</p>
+  <div class="row">
+    <input id="pw" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="Escribe tu contraseña" aria-label="Contraseña a evaluar">
+    <button id="tg" type="button" aria-pressed="false">Ver</button>
+  </div>
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pb"><i id="fill"></i></div>
+  <div class="lvl"><b id="lab" aria-live="polite">Escribe para comenzar</b><span id="pct" class="sub" style="margin:0"></span></div>
+  <div class="stats">
+    <div class="stat"><span>Entropía aproximada</span><strong id="ent">0 bits</strong></div>
+    <div class="stat"><span>Tiempo de descifrado (fuerza bruta)</span><strong id="tm">—</strong></div>
+  </div>
+  <p class="note">Estimación con 10 000 millones de intentos por segundo (ataque sin conexión con GPU contra un hash rápido) y promedio de media búsqueda. Los patrones detectados reducen la entropía.</p>
+  <div class="row" style="margin-top:12px"><button type="button" id="pdf">Exportar informe en PDF</button></div>
+  <p class="note" id="pdfm"></p>
+</section>
+
+<section aria-labelledby="t2">
+  <h2 id="t2"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Qué necesita para ser segura</h2>
+  <p class="sub">Verde indica que se cumple; en rojo verás qué mejorar.</p>
+  <ul class="crit" id="crit"></ul>
+</section>
+
+<section class="full" aria-labelledby="t5">
+  <h2 id="t5"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Simulador de ataques</h2>
+  <p class="sub">El mismo secreto cae en tiempos muy distintos según cómo se proteja. Escribe arriba una contraseña para simularlo.</p>
+  <div class="tw"><table><thead><tr><th>Escenario</th><th>Velocidad supuesta</th><th>Tiempo estimado</th></tr></thead><tbody id="atk"></tbody></table></div>
+  <p class="note">Valores aproximados y didácticos. Un servicio que guarda las contraseñas con hash lento y sal (bcrypt, Argon2) multiplica el esfuerzo del atacante; uno con hash rápido (MD5, SHA-1) casi no lo frena.</p>
+</section>
+<section class="full" aria-labelledby="t6">
+  <h2 id="t6">Sugerencia automática de mejora</h2>
+  <p class="sub">Toma tu contraseña, conserva su base reconocible y la refuerza.</p>
+  <button class="pri" type="button" id="imp">Mejorar mi contraseña</button>
+  <div class="msg" id="impo" hidden></div>
+</section>
+<section class="full" aria-labelledby="t3">
+  <h2 id="t3"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H22M18 12v3.5M21 12v2.5"/></svg>Generador de contraseñas y frases de paso</h2>
+  <p class="sub">Usa aleatoriedad criptográfica del navegador (crypto.getRandomValues).</p>
+  <div class="tabs" role="group" aria-label="Tipo de generador">
+    <button type="button" id="m1" aria-pressed="true">Contraseña</button>
+    <button type="button" id="m2" aria-pressed="false">Frase de paso</button>
+  </div>
+  <div class="two">
+    <div class="ctl" id="cpw">
+      <label>Longitud: <input type="range" id="len" min="8" max="64" value="16"><b id="lenv">16</b></label>
+      <div class="checks">
+        <label><input type="checkbox" id="gu" checked> Mayúsculas</label>
+        <label><input type="checkbox" id="gl" checked> Minúsculas</label>
+        <label><input type="checkbox" id="gd" checked> Números</label>
+        <label><input type="checkbox" id="gs" checked> Símbolos</label>
+      </div>
+    </div>
+    <div class="ctl" id="cph" hidden>
+      <label>Palabras: <input type="range" id="wn" min="3" max="8" value="5"><b id="wnv">5</b></label>
+      <label>Separador:
+        <select id="sep" style="width:auto"><option value="-">Guion (-)</option><option value=" ">Espacio</option><option value=".">Punto (.)</option><option value="_">Guion bajo (_)</option></select>
+      </label>
+      <div class="checks">
+        <label><input type="checkbox" id="wc" checked> Primera letra en mayúscula</label>
+        <label><input type="checkbox" id="wd"> Añadir número al final</label>
+      </div>
+    </div>
+    <div>
+      <div class="out" id="gout" aria-live="polite"></div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="pri" type="button" id="gen">Generar</button>
+        <button type="button" id="cp">Copiar</button>
+        <button type="button" id="use">Analizar esta</button>
+      </div>
+      <p class="note" id="gent"></p>
+    </div>
+  </div>
+</section>
+
+<section class="full" aria-labelledby="t4">
+  <h2 id="t4">Comparador de similitud</h2>
+  <p class="sub">Cambiar solo un número o una letra no cuenta como una contraseña nueva. Compara la anterior con la nueva.</p>
+  <div class="two">
+    <input id="old" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="Contraseña anterior" aria-label="Contraseña anterior">
+    <input id="new" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="Contraseña nueva" aria-label="Contraseña nueva">
+  </div>
+  <div class="msg" id="sim" aria-live="polite">Ingresa ambas contraseñas para compararlas.</div>
+</section>
+</main>
+<main id="mEdu" hidden><section class="full"><h2>Modo educativo</h2><p class="sub">Conceptos clave de seguridad de contraseñas, en lenguaje simple.</p><div class="edu" id="eduBox"></div></section></main>
+
+<footer><div class="wrap">
+  <div class="grid">
+    
+    
+  </div>
+  <div class="copy">Universidad Central del Este (UCE) — Ingeniería en Ciberseguridad. Proyecto con fines educativos; no introduzcas contraseñas reales que uses en otros servicios.</div>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LV=[["Muy débil","var(--c0)"],["Débil","var(--c1)"],["Aceptable","var(--c2)"],["Fuerte","var(--c3)"],["Muy fuerte","var(--c4)"]];
+const COMMON=["password","contraseña","contrasena","123456","qwerty","admin","letmein","welcome","iloveyou","abc123","dominicana","santodomingo","123123","111111","000000","asdfgh","passw0rd","te amo","teamo","princesa","futbol","bienvenido"];
+const ROWS=["abcdefghijklmnopqrstuvwxyz","0123456789","qwertyuiop","asdfghjkl","zxcvbnm","1234567890"];
+const hasSeq=s=>{s=s.toLowerCase();for(const r of ROWS){const rv=[...r].reverse().join("");for(let i=0;i<=s.length-4;i++){const c=s.slice(i,i+4);if(r.includes(c)||rv.includes(c))return true}}return false};
+const hasRep=s=>/(.)\1{2,}/.test(s)||/^(.{2,})\1+$/.test(s);
+const isCommon=s=>{const l=s.toLowerCase();return COMMON.some(w=>l.includes(w))};
+
+function fmtTime(sec){
+  if(sec<1)return "instantáneo";
+  const u=[["segundos",60],["minutos",60],["horas",24],["días",365],["años",100],["siglos",1e9]];
+  let v=sec;for(const [n,d] of u){if(v<d)return Math.round(v).toLocaleString("es")+" "+n;v/=d}
+  return "más de mil millones de siglos";
+}
+function analyze(p){
+  const up=/[A-ZÁÉÍÓÚÑ]/.test(p),lo=/[a-záéíóúñ]/.test(p),di=/\d/.test(p),sy=/[^A-Za-z0-9áéíóúñÁÉÍÓÚÑ]/.test(p);
+  const pool=(up?26:0)+(lo?26:0)+(di?10:0)+(sy?33:0);
+  const seq=hasSeq(p),rep=hasRep(p),com=isCommon(p);
+  let bits=pool?p.length*Math.log2(pool):0;
+  const pen=(seq?1:0)+(rep?1:0);
+  bits*=Math.max(.3,1-.2*pen);
+  if(com)bits=Math.min(bits,12);
+  return {up,lo,di,sy,seq,rep,com,len:p.length,bits};
+}
+function level(a){
+  if(!a.len)return -1;
+  const b=a.bits;return b<28?0:b<36?1:b<60?2:b<80?3:4;
+}
+function render(){
+  const p=$("pw").value,a=analyze(p),l=level(a);
+  const pct=l<0?0:Math.min(100,Math.round(a.bits/100*100));
+  $("fill").style.width=(l<0?0:Math.max(6,pct))+"%";
+  $("fill").style.background=l<0?"var(--c0)":LV[l][1];
+  $("pb").setAttribute("aria-valuenow",pct);
+  $("lab").textContent=l<0?"Escribe para comenzar":LV[l][0];
+  $("lab").style.color=l<0?"":LV[l][1];
+  $("pct").textContent=l<0?"":pct+" %";
+  $("ent").textContent=Math.round(a.bits)+" bits";
+  $("tm").textContent=l<0?"—":fmtTime(Math.pow(2,a.bits)/1e10/2);
+  const C=[
+    [a.len>=12,"Al menos 12 caracteres","Tiene "+a.len+"; añade "+Math.max(0,12-a.len)+" más."],
+    [a.up,"Incluye mayúsculas","Agrega al menos una letra mayúscula (A–Z)."],
+    [a.lo,"Incluye minúsculas","Agrega al menos una letra minúscula (a–z)."],
+    [a.di,"Incluye números","Agrega al menos un número (0–9)."],
+    [a.sy,"Incluye símbolos especiales","Agrega un símbolo como ! @ # $ % & *."],
+    [!a.com,"No es una contraseña común","Contiene una palabra o clave muy usada; cámbiala por completo."],
+    [!a.seq,"Sin secuencias (1234, abcd, qwerty)","Evita secuencias del teclado o del alfabeto de 4 o más caracteres."],
+    [!a.rep,"Sin repeticiones (aaa, abab)","Evita repetir el mismo carácter o bloque."]
+  ];
+  $("crit").innerHTML=C.map(([ok,t,h])=>{
+    const st=!p?"":ok?"ok":"no";
+    return `<li class="${st}"><span class="ic" aria-hidden="true">${!p?"·":ok?"✓":"✕"}</span><div>${t}${st==="no"?`<small>${h}</small>`:""}</div></li>`}).join("");
+}
+$("pw").addEventListener("input",render);
+$("tg").onclick=()=>{const h=$("pw").type==="password";$("pw").type=h?"text":"password";$("tg").textContent=h?"Ocultar":"Ver";$("tg").setAttribute("aria-pressed",h)};
+
+/* Generador */
+const WORDS="sol luna mar rio monte nube lluvia viento fuego tierra isla playa palma coco mango cacao cafe pan miel sal azul verde rojo negro blanco dorado plata hierro piedra arena bosque selva valle puente torre muro puerta llave candado escudo espada flecha barco tren avion bicicleta motor rueda camino ruta mapa brujula faro ancla vela remo pez tiburon delfin ballena tortuga aguila halcon lobo zorro tigre leon oso conejo caballo gallo gato perro raton mono loro colibri mariposa abeja hormiga araña flor rosa girasol trigo maiz arroz frijol yuca platano limon naranja piña fresa uva pera manzana melon reloj libro lapiz papel tinta pluma guitarra tambor piano trompeta cancion baile fiesta carnaval juego dado carta tablero ajedrez reto codigo clave datos red nodo pixel cable chip antena radar senal escudo".split(" ");
+const rnd=n=>{const m=Math.floor(4294967296/n)*n;const b=new Uint32Array(1);do{crypto.getRandomValues(b)}while(b[0]>=m);return b[0]%n};
+const SETS={gu:"ABCDEFGHJKLMNPQRSTUVWXYZ",gl:"abcdefghijkmnopqrstuvwxyz",gd:"23456789",gs:"!@#$%^&*()-_=+[]{};:,.?"};
+let mode=1,cur="";
+function gen(){
+  if(mode===1){
+    const act=Object.keys(SETS).filter(k=>$(k).checked);
+    if(!act.length){$("gout").textContent="Selecciona al menos un tipo de carácter.";cur="";$("gent").textContent="";return}
+    const n=+$("len").value,all=act.map(k=>SETS[k]).join("");
+    const ch=act.map(k=>SETS[k][rnd(SETS[k].length)]);
+    while(ch.length<n)ch.push(all[rnd(all.length)]);
+    for(let i=ch.length-1;i>0;i--){const j=rnd(i+1);[ch[i],ch[j]]=[ch[j],ch[i]]}
+    cur=ch.join("");
+    $("gent").textContent="Entropía teórica: ≈ "+Math.round(n*Math.log2(all.length))+" bits.";
+  }else{
+    const n=+$("wn").value,w=[];
+    for(let i=0;i<n;i++){let x=WORDS[rnd(WORDS.length)];if($("wc").checked)x=x[0].toUpperCase()+x.slice(1);w.push(x)}
+    cur=w.join($("sep").value)+($("wd").checked?$("sep").value+(10+rnd(90)):"");
+    $("gent").textContent="Entropía teórica: ≈ "+Math.round(n*Math.log2(WORDS.length)+($("wd").checked?6.5:0))+" bits (lista de demostración de "+WORDS.length+" palabras; una lista real de miles de palabras da más).";
+  }
+  $("gout").textContent=cur;
+}
+function setMode(m){mode=m;$("m1").setAttribute("aria-pressed",m===1);$("m2").setAttribute("aria-pressed",m===2);$("cpw").hidden=m!==1;$("cph").hidden=m!==2;gen()}
+$("m1").onclick=()=>setMode(1);$("m2").onclick=()=>setMode(2);
+$("gen").onclick=gen;
+$("len").oninput=()=>{$("lenv").textContent=$("len").value;gen()};
+$("wn").oninput=()=>{$("wnv").textContent=$("wn").value;gen()};
+["gu","gl","gd","gs","wc","wd","sep"].forEach(i=>$(i).onchange=gen);
+$("cp").onclick=async()=>{
+  if(!cur)return;
+  let ok=false;
+  try{await navigator.clipboard.writeText(cur);ok=true}catch(e){
+    try{const t=document.createElement("textarea");t.value=cur;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();ok=document.execCommand("copy");t.remove()}catch(e2){}
+  }
+  $("cp").textContent=ok?"Copiado":"Selecciona y copia manualmente";
+  setTimeout(()=>$("cp").textContent="Copiar",1800);
+};
+$("use").onclick=()=>{if(!cur)return;$("pw").value=cur;render();renderAttack();$("pw").scrollIntoView({behavior:"smooth",block:"center"})};
+
+/* Similitud */
+const LEET={"@":"a","4":"a","3":"e","1":"i","!":"i","0":"o","$":"s","5":"s","7":"t"};
+const norm=s=>[...s.toLowerCase()].map(c=>LEET[c]||c).join("");
+function lev(a,b){
+  const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}
+  return p[n];
+}
+function compare(){
+  const o=$("old").value,n=$("new").value,box=$("sim");
+  if(!o||!n){box.className="msg";box.textContent="Ingresa ambas contraseñas para compararlas.";return}
+  const set=(c,t)=>{box.className="msg "+c;box.textContent=t};
+  if(o===n)return set("bad","Son idénticas. Debes elegir una contraseña completamente distinta.");
+  const a=norm(o),b=norm(n),core=s=>s.replace(/[^a-zñ]+/g,"");
+  const sim=Math.round((1-lev(a,b)/Math.max(a.length,b.length))*100);
+  if(a===b)return set("bad","Casi idénticas ("+sim+" % de similitud): solo cambian mayúsculas o sustituciones tipo a→@ y o→0. Es una reutilización disfrazada.");
+  if(a.includes(b)||b.includes(a))return set("bad","La nueva contiene a la anterior (o al revés). Añadir o quitar caracteres al final no la hace nueva.");
+  if(core(a).length>2&&core(a)===core(b))return set("bad","Las letras son las mismas; solo cambian números o símbolos ("+sim+" % de similitud). Crea una contraseña distinta.");
+  if(sim>=70)return set("bad","Demasiado parecidas: "+sim+" % de similitud. Cambia la estructura, no solo unos pocos caracteres.");
+  if(sim>=50)return set("warn","Algo parecidas: "+sim+" % de similitud. Mejor si usas una combinación más distinta.");
+  set("good","Suficientemente diferentes: "+sim+" % de similitud. Evita reutilizar esta contraseña en otros sitios.");
+}
+$("old").addEventListener("input",compare);$("new").addEventListener("input",compare);
+
+/* Pie editable */
+
+/* ===== Idioma, tema y funciones nuevas ===== */
+let L="es";
+const t=(a,b)=>L==="en"?b:a;
+const EN={
+"Evaluador de contraseñas — UCE Ciberseguridad":"Password evaluator — UCE Cybersecurity",
+"Modo oscuro":"Dark mode","Modo claro":"Light mode","Herramienta":"Tool","Aprende":"Learn","100 % en tu navegador":"100 % in your browser","Sin servidores":"No servers","Tiempo real":"Real time",
+"Proyecto académico — Ingeniería en Ciberseguridad | Universidad Central del Este (UCE)":"Academic project — Cybersecurity Engineering | Universidad Central del Este (UCE)",
+"Evaluador de seguridad de contraseñas":"Password security evaluator",
+"Analiza tu contraseña mientras escribes. Todo el cálculo ocurre en tu navegador: nada se envía ni se guarda en ningún servidor.":"Analyze your password as you type. All calculation happens in your browser: nothing is sent to or stored on any server.",
+"Analizar contraseña":"Analyze password","Escribe una contraseña para ver su nivel de seguridad.":"Type a password to see its security level.",
+"Escribe tu contraseña":"Type your password","Contraseña a evaluar":"Password to evaluate","Ver":"Show","Ocultar":"Hide",
+"Escribe para comenzar":"Type to begin","Muy débil":"Very weak","Débil":"Weak","Aceptable":"Fair","Fuerte":"Strong","Muy fuerte":"Very strong",
+"Entropía aproximada":"Approximate entropy","Tiempo de descifrado (fuerza bruta)":"Time to crack (brute force)",
+"Estimación con 10 000 millones de intentos por segundo (ataque sin conexión con GPU contra un hash rápido) y promedio de media búsqueda. Los patrones detectados reducen la entropía.":"Estimate assuming 10 billion guesses per second (offline GPU attack against a fast hash) and an average of half the search space. Detected patterns lower the entropy.",
+"Exportar informe en PDF":"Export PDF report",
+"instantáneo":"instant","# segundos":"# seconds","# minutos":"# minutes","# horas":"# hours","# días":"# days","# años":"# years","# siglos":"# centuries","más de mil millones de siglos":"over a billion centuries",
+"Qué necesita para ser segura":"What it needs to be secure","Verde indica que se cumple; en rojo verás qué mejorar.":"Green means it’s met; red shows what to improve.",
+"Al menos 12 caracteres":"At least 12 characters","Tiene #; añade # más.":"It has #; add # more.",
+"Incluye mayúsculas":"Includes uppercase letters","Agrega al menos una letra mayúscula (A–Z).":"Add at least one uppercase letter (A–Z).",
+"Incluye minúsculas":"Includes lowercase letters","Agrega al menos una letra minúscula (a–z).":"Add at least one lowercase letter (a–z).",
+"Incluye números":"Includes numbers","Agrega al menos un número (0–9).":"Add at least one number (0–9).",
+"Incluye símbolos especiales":"Includes special symbols","Agrega un símbolo como ! @ # $ % & *.":"Add a symbol such as ! @ # $ % & *.",
+"No es una contraseña común":"Not a common password","Contiene una palabra o clave muy usada; cámbiala por completo.":"It contains a very common word or password; change it entirely.",
+"Sin secuencias (1234, abcd, qwerty)":"No sequences (1234, abcd, qwerty)","Evita secuencias del teclado o del alfabeto de 4 o más caracteres.":"Avoid keyboard or alphabet sequences of 4 or more characters.",
+"Sin repeticiones (aaa, abab)":"No repetitions (aaa, abab)","Evita repetir el mismo carácter o bloque.":"Avoid repeating the same character or block.",
+"Simulador de ataques":"Attack simulator","El mismo secreto cae en tiempos muy distintos según cómo se proteja. Escribe arriba una contraseña para simularlo.":"The same secret falls in very different times depending on how it’s protected. Type a password above to simulate it.",
+"Escenario":"Scenario","Velocidad supuesta":"Assumed speed","Tiempo estimado":"Estimated time",
+"Valores aproximados y didácticos. Un servicio que guarda las contraseñas con hash lento y sal (bcrypt, Argon2) multiplica el esfuerzo del atacante; uno con hash rápido (MD5, SHA-1) casi no lo frena.":"Approximate, teaching-oriented values. A service that stores passwords with a slow, salted hash (bcrypt, Argon2) multiplies the attacker’s effort; one using a fast hash (MD5, SHA-1) barely slows them down.",
+"Sugerencia automática de mejora":"Automatic improvement suggestion","Toma tu contraseña, conserva su base reconocible y la refuerza.":"Takes your password, keeps its recognizable base and strengthens it.",
+"Mejorar mi contraseña":"Improve my password","Aplicar al analizador":"Apply to analyzer",
+"Generador de contraseñas y frases de paso":"Password and passphrase generator","Usa aleatoriedad criptográfica del navegador (crypto.getRandomValues).":"Uses the browser’s cryptographic randomness (crypto.getRandomValues).",
+"Tipo de generador":"Generator type","Contraseña":"Password","Frase de paso":"Passphrase","Longitud:":"Length:","Mayúsculas":"Uppercase","Minúsculas":"Lowercase","Números":"Numbers","Símbolos":"Symbols",
+"Palabras:":"Words:","Separador:":"Separator:","Guion (-)":"Hyphen (-)","Espacio":"Space","Punto (.)":"Period (.)","Guion bajo (_)":"Underscore (_)",
+"Primera letra en mayúscula":"Capitalize first letter","Añadir número al final":"Add number at the end","Generar":"Generate","Copiar":"Copy","Copiado":"Copied","Selecciona y copia manualmente":"Select and copy manually","Analizar esta":"Analyze this",
+"Selecciona al menos un tipo de carácter.":"Select at least one character type.","Entropía teórica: ≈ # bits.":"Theoretical entropy: ≈ # bits.",
+"Entropía teórica: ≈ # bits (lista de demostración de # palabras; una lista real de miles de palabras da más).":"Theoretical entropy: ≈ # bits (demo list of # words; a real list of thousands of words gives more).",
+"Comparador de similitud":"Similarity comparator","Cambiar solo un número o una letra no cuenta como una contraseña nueva. Compara la anterior con la nueva.":"Changing just one number or letter doesn’t make a new password. Compare the old one with the new one.",
+"Contraseña anterior":"Previous password","Contraseña nueva":"New password","Ingresa ambas contraseñas para compararlas.":"Enter both passwords to compare them.",
+"Son idénticas. Debes elegir una contraseña completamente distinta.":"They’re identical. Choose a completely different password.",
+"Casi idénticas (# % de similitud): solo cambian mayúsculas o sustituciones tipo a→@ y o→#. Es una reutilización disfrazada.":"Almost identical (# % similarity): only capitalization or substitutions like a→@ and o→# changed. It’s disguised reuse.",
+"La nueva contiene a la anterior (o al revés). Añadir o quitar caracteres al final no la hace nueva.":"The new one contains the old one (or vice versa). Adding or removing characters at the end doesn’t make it new.",
+"Las letras son las mismas; solo cambian números o símbolos (# % de similitud). Crea una contraseña distinta.":"The letters are the same; only numbers or symbols changed (# % similarity). Create a different password.",
+"Demasiado parecidas: # % de similitud. Cambia la estructura, no solo unos pocos caracteres.":"Too similar: # % similarity. Change the structure, not just a few characters.",
+"Algo parecidas: # % de similitud. Mejor si usas una combinación más distinta.":"Somewhat similar: # % similarity. Better to use a more different combination.",
+"Suficientemente diferentes: # % de similitud. Evita reutilizar esta contraseña en otros sitios.":"Different enough: # % similarity. Avoid reusing this password elsewhere.",
+"Modo educativo":"Learning mode","Conceptos clave de seguridad de contraseñas, en lenguaje simple.":"Key password-security concepts in plain language.",
+"Estudiantes integrantes":"Team members","Docente y asignatura":"Teacher and subject",
+"Haz clic para escribir los nombres":"Click to type the names","Haz clic para escribir docente y asignatura":"Click to type teacher and subject",
+"Universidad Central del Este (UCE) — Ingeniería en Ciberseguridad. Proyecto con fines educativos; no introduzcas contraseñas reales que uses en otros servicios.":"Universidad Central del Este (UCE) — Cybersecurity Engineering. Educational project; don’t enter real passwords that you use on other services."
+};
+const tr=s=>{if(EN[s])return EN[s];const n=[],k=s.replace(/\d+(?:[.,]\d{3})*/g,m=>{n.push(m);return"#"}),v=EN[k];if(!v)return s;let i=0;return v.replace(/#/g,()=>n[i++]??"#")};
+const skip=n=>n.parentElement&&n.parentElement.closest("script,style,[contenteditable]");
+function tn(n,force){
+  if(skip(n))return;let s;
+  if(n._d!==undefined&&n.nodeValue===n._d){if(!force)return;s=n._es}
+  else{const m=n.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m[2])return;s=m[2];n._p=m[1];n._x=m[3]}
+  n._es=s;n.nodeValue=n._d=n._p+(L==="en"?tr(s):s)+n._x;
+}
+function walk(r,f){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())tn(n,f)}
+function attrs(){document.querySelectorAll("[placeholder],[aria-label],[data-ph]").forEach(e=>["placeholder","aria-label","data-ph"].forEach(a=>{if(!e.hasAttribute(a))return;e._a=e._a||{};if(e._a[a]===undefined)e._a[a]=e.getAttribute(a);e.setAttribute(a,L==="en"?tr(e._a[a]):e._a[a])}))}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>n.nodeType===3?tn(n):n.nodeType===1&&walk(n)))).observe(document.body,{childList:true,subtree:true});
+
+const TT="Evaluador de contraseñas — UCE Ciberseguridad";
+function setLang(l){
+  L=l;document.documentElement.lang=l;
+  walk(document.body,true);attrs();
+  document.title=l==="en"?EN[TT]:TT;
+  $("lngT").textContent=l==="en"?"Español":"English";
+  renderEdu();renderAttack();$("impo").hidden=true;$("pdfm").textContent="";
+  try{localStorage.setItem("uce_lg",l)}catch(e){}
+}
+$("lng").onclick=()=>setLang(L==="en"?"es":"en");
+
+const eff=()=>document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',MOON='<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+const themeLbl=()=>{const d=eff()==="dark";$("thmT").textContent=d?"Modo claro":"Modo oscuro";document.querySelector("#thm .thi").innerHTML=d?SUN:MOON};
+$("thm").onclick=()=>{const n=eff()==="dark"?"light":"dark";document.documentElement.dataset.theme=n;try{localStorage.setItem("uce_th",n)}catch(e){}themeLbl()};
+
+function showTab(m){$("mTool").hidden=m!==1;$("mEdu").hidden=m!==2;$("n1").setAttribute("aria-pressed",m===1);$("n2").setAttribute("aria-pressed",m===2)}
+$("n1").onclick=()=>showTab(1);$("n2").onclick=()=>showTab(2);
+
+/* Simulador de ataques */
+const SC=[
+ [["Ataque en línea limitado (con bloqueo)","Online attack, rate-limited"],10,"10 intentos/s","10 guesses/s"],
+ [["Hash lento (bcrypt) con una GPU","Slow hash (bcrypt) on one GPU"],1e3,"≈ 1 000 intentos/s","≈ 1,000 guesses/s"],
+ [["Hash rápido (MD5/SHA-1) con una GPU","Fast hash (MD5/SHA-1) on one GPU"],1e10,"10 000 millones/s","10 billion/s"],
+ [["Supercomputadora o clúster de GPUs (hash rápido)","Supercomputer or GPU cluster (fast hash)"],1e13,"10 billones/s","10 trillion/s"]
+];
+function renderAttack(){
+  const p=$("pw").value,a=analyze(p);
+  $("atk").innerHTML=SC.map(([n,r,es,en])=>{
+    let c="",tt="—";
+    if(p){const s=Math.pow(2,a.bits)/r/2;tt=fmtTime(s);c=s<86400?"t0":s<3.15e7?"t1":s<3.15e9?"t2":"t3"}
+    return `<tr><td>${t(n[0],n[1])}</td><td>${t(es,en)}</td><td class="t ${c}">${tt}</td></tr>`}).join("");
+}
+$("pw").addEventListener("input",()=>renderAttack());
+
+/* Modo educativo */
+const EDU=[
+["Entropía","Entropy","Mide qué tan impredecible es una contraseña, en bits. Cada bit adicional duplica los intentos que necesita un atacante.","Measures how unpredictable a password is, in bits. Each extra bit doubles the guesses an attacker needs.","Ocho letras minúsculas dan unos 38 bits; cinco palabras al azar de una lista de 7 776 dan unos 64 bits.","Eight lowercase letters give about 38 bits; five random words from a 7,776-word list give about 64 bits.","Usa más longitud, caracteres variados y nada previsible.","Use more length, varied characters and nothing predictable."],
+["Fuerza bruta","Brute force","El atacante prueba todas las combinaciones posibles hasta acertar. El tiempo crece exponencialmente con cada carácter añadido.","The attacker tries every possible combination until one works. The time grows exponentially with each added character.","A 10 000 millones de intentos por segundo, ocho minúsculas caen en segundos; 14 caracteres mixtos tardan miles de millones de años.","At 10 billion guesses per second, eight lowercase letters fall in seconds; 14 mixed characters take billions of years.","Prefiere 12 caracteres o más y servicios que limiten intentos y bloqueen cuentas.","Prefer 12 or more characters and services that limit attempts and lock accounts."],
+["Ataque de diccionario","Dictionary attack","En vez de probar todo, el atacante usa listas de palabras, nombres y contraseñas filtradas, con variantes típicas como cambiar a por @.","Instead of trying everything, the attacker uses lists of words, names and leaked passwords, with typical variants like swapping a for @.","“Dominicana2024!” o “P@ssw0rd” caen casi al instante aunque parezcan complejas.","“Dominicana2024!” or “P@ssw0rd” fall almost instantly even though they look complex.","Evita palabras reales, fechas y sustituciones previsibles; usa frases de paso aleatorias.","Avoid real words, dates and predictable substitutions; use random passphrases."],
+["Phishing","Phishing","Un engaño (correo, mensaje o web falsa) para que la propia víctima entregue su contraseña. De nada sirve una clave fuerte si se regala.","A trick (email, message or fake website) to make the victim hand over the password. A strong password is useless if it’s given away.","Un SMS dice que tu banco bloqueó tu cuenta y te lleva a una página idéntica a la real que roba tus datos.","A text says your bank blocked your account and sends you to a page identical to the real one that steals your data.","Verifica la dirección web, no abras enlaces inesperados y activa la verificación en dos pasos.","Check the web address, don’t open unexpected links and enable two-step verification."],
+["Credential stuffing","Credential stuffing","Los atacantes toman pares usuario-contraseña filtrados de un sitio y los prueban automáticamente en muchos otros.","Attackers take leaked username-password pairs from one site and automatically try them on many others.","Si usas la misma clave en una tienda y en tu correo, la filtración de la tienda abre tu correo.","If you use the same password on a shop and your email, the shop’s leak opens your email.","Una contraseña distinta por servicio, un gestor de contraseñas y verificación en dos pasos.","A different password per service, a password manager and two-step verification."],
+["Bit","Bit","Es la unidad mínima de información: vale 0 o 1. En seguridad, cada bit adicional duplica el número de combinaciones posibles.","It’s the smallest unit of information: it’s either 0 or 1. In security, each extra bit doubles the number of possible combinations.","10 bits son 1 024 combinaciones; 20 bits, cerca de un millón; 40 bits, más de un billón.","10 bits are 1,024 combinations; 20 bits, about a million; 40 bits, over a trillion.","Apunta a 60 bits o más para uso personal y a 80 o más para cuentas importantes.","Aim for 60 bits or more for personal use and 80 or more for important accounts."],
+["Hash","Hash","Función que convierte cualquier texto en una huella de longitud fija. No se puede revertir, y el mismo texto siempre da la misma huella.","A function that turns any text into a fixed-length fingerprint. It can’t be reversed, and the same text always gives the same fingerprint.","Un servicio guarda la huella de tu contraseña, no la contraseña; al iniciar sesión compara huellas.","A service stores your password’s fingerprint, not the password; at login it compares fingerprints.","Si desarrollas sistemas, nunca guardes contraseñas en texto plano: guarda hashes con sal.","If you build systems, never store passwords in plain text: store salted hashes."],
+["Hash rápido (MD5, SHA-1)","Fast hash (MD5, SHA-1)","Hashes diseñados para calcularse muy rápido, por ejemplo para verificar archivos. Esa velocidad ayuda al atacante, y MD5 y SHA-1 además se consideran rotos para uso seguro.","Hashes designed to be computed very fast, for example to verify files. That speed helps the attacker, and MD5 and SHA-1 are also considered broken for secure use.","Con una GPU se prueban miles de millones de combinaciones por segundo: una clave corta puede caer en minutos o pocos días.","A GPU can test billions of combinations per second: a short password can fall in minutes or a few days.","No los uses para guardar contraseñas. Sirven para comprobar la integridad de archivos.","Don’t use them to store passwords. They’re fine for checking file integrity."],
+["Hash lento (bcrypt, Argon2)","Slow hash (bcrypt, Argon2)","Hashes diseñados para ser costosos a propósito, con un parámetro de costo ajustable. Argon2 y scrypt además exigen mucha memoria, lo que encarece los ataques con GPU.","Hashes deliberately designed to be expensive, with an adjustable cost parameter. Argon2 and scrypt also demand lots of memory, which makes GPU attacks costlier.","Con bcrypt de costo 12, una GPU baja a unos mil intentos por segundo, diez millones de veces menos que con un hash rápido.","With bcrypt at cost 12, a GPU drops to about a thousand guesses per second, ten million times fewer than with a fast hash.","Prefiere servicios que usen Argon2 o bcrypt; si desarrollas, sube el costo con el tiempo.","Prefer services that use Argon2 or bcrypt; if you build systems, raise the cost over time."],
+["Sal (salt)","Salt","Un dato aleatorio que se añade a cada contraseña antes de calcular el hash. Así dos claves iguales dan huellas distintas y no sirven las tablas precalculadas (rainbow tables).","A random value added to each password before hashing. Two identical passwords then give different fingerprints, and precomputed tables (rainbow tables) become useless.","Dos usuarios con la clave “Hola1234” tendrán huellas completamente diferentes en la base de datos.","Two users with the password “Hola1234” will have completely different fingerprints in the database.","Genera una sal única por usuario con aleatoriedad criptográfica y combínala con un hash lento.","Generate a unique salt per user with cryptographic randomness and combine it with a slow hash."],
+["Cifrado y hash: la diferencia","Encryption vs. hashing","El cifrado transforma datos con una clave y se puede revertir con la clave correcta (AES, RSA). El hash no tiene vuelta atrás.","Encryption transforms data with a key and can be reversed with the right key (AES, RSA). A hash has no way back.","Un mensaje cifrado se descifra al llegar a su destino; una contraseña se convierte en hash y nunca se descifra.","An encrypted message is decrypted at its destination; a password becomes a hash and is never decrypted.","Cifra lo que necesitas recuperar (archivos, mensajes) y usa hash para lo que solo necesitas verificar (contraseñas).","Encrypt what you need to recover (files, messages) and hash what you only need to verify (passwords)."],
+["Cifrado simétrico y asimétrico","Symmetric and asymmetric encryption","El simétrico usa la misma clave para cifrar y descifrar (AES) y es muy rápido. El asimétrico usa un par: clave pública para cifrar y clave privada para descifrar (RSA).","Symmetric uses the same key to encrypt and decrypt (AES) and is very fast. Asymmetric uses a pair: a public key to encrypt and a private key to decrypt (RSA).","HTTPS combina ambos: el asimétrico acuerda una clave y luego el simétrico protege la conexión.","HTTPS combines both: asymmetric encryption agrees on a key and then symmetric encryption protects the connection.","Usa sitios con HTTPS, pero recuerda que el candado no garantiza que el sitio sea legítimo.","Use HTTPS sites, but remember the padlock doesn’t guarantee that the site is legitimate."],
+["Ataque en línea y sin conexión","Online and offline attacks","En línea, el atacante prueba claves contra el servicio y los bloqueos lo frenan. Sin conexión, ya robó la base de hashes y prueba sin límites en su propio equipo.","Online, the attacker tries passwords against the service and lockouts slow them down. Offline, they already stole the hash database and test without limits on their own hardware.","Por eso el simulador muestra velocidades tan distintas: 10 intentos por segundo en línea frente a miles de millones sin conexión.","That’s why the simulator shows such different speeds: 10 guesses per second online versus billions offline.","Asume que algún día la base podría filtrarse: usa claves largas y únicas.","Assume the database could leak someday: use long, unique passwords."],
+["Verificación en dos pasos (2FA)","Two-step verification (2FA)","Pide un segundo factor además de la contraseña: algo que tienes (una app o una llave física) o algo que eres (la huella).","Requires a second factor besides the password: something you have (an app or a physical key) or something you are (a fingerprint).","Aunque roben tu contraseña, no pueden entrar sin el código de tu app de autenticación.","Even if your password is stolen, they can’t get in without the code from your authenticator app.","Actívala en correo, banco y redes sociales; prefiere una app o llave física antes que SMS.","Enable it on email, banking and social media; prefer an app or physical key over SMS."],
+["Gestor de contraseñas","Password manager","Una aplicación que genera, guarda y rellena contraseñas únicas, protegidas con una sola clave maestra.","An app that generates, stores and fills in unique passwords, protected by a single master password.","Puedes tener 100 cuentas con 100 claves aleatorias sin memorizarlas, y la reutilización desaparece.","You can have 100 accounts with 100 random passwords without memorizing them, and reuse disappears.","Elige una clave maestra larga (una frase de paso) y activa la verificación en dos pasos en el gestor.","Choose a long master password (a passphrase) and enable two-step verification on the manager."]
+];
+function renderEdu(){
+  const i=L==="en"?1:0,k=t(["Qué es","Ejemplo","Qué hacer"],["What it is","Example","What to do"]);
+  $("eduBox").innerHTML=EDU.map(e=>`<div><h3>${e[i]}</h3><p><b>${k[0]}:</b> ${e[2+i]}</p><p><b>${k[1]}:</b> ${e[4+i]}</p><p><b>${k[2]}:</b> ${e[6+i]}</p></div>`).join("");
+}
+
+/* Sugerencia de mejora */
+async function cpy(v){try{await navigator.clipboard.writeText(v);return 1}catch(e){try{const x=document.createElement("textarea");x.value=v;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();const r=document.execCommand("copy");x.remove();return r}catch(e2){return 0}}}
+function improve(p){
+  const cap=w=>w[0].toUpperCase()+w.slice(1),sy="!#$%&*?",W=()=>WORDS[rnd(WORDS.length)];
+  let s=p.replace(/(.)\1{2,}/g,"$1$1");
+  const lm={a:"@",e:"3",o:"0",s:"$",i:"!"};let c=0;
+  s=[...s].map(ch=>{const k=lm[ch.toLowerCase()];if(k&&c<2&&rnd(2)){c++;return k}return ch}).join("");
+  if(!/[a-zñ]/.test(s))s+=W();
+  if(!/[A-ZÁÉÍÓÚÑ]/.test(s))s=s.replace(/[a-zñ]/,x=>x.toUpperCase());
+  if(isCommon(p)||hasSeq(p)||s.length<8)s=cap(W())+"-"+s;
+  if(s.length<16)s+="-"+cap(W());
+  return s+(10+rnd(90))+sy[rnd(sy.length)];
+}
+$("imp").onclick=()=>{
+  const p=$("pw").value,b=$("impo");b.hidden=false;
+  if(!p){b.textContent=t("Escribe primero una contraseña en el analizador.","Type a password in the analyzer first.");b.dataset.v="";return}
+  const r=improve(p),a=analyze(r);
+  b.innerHTML='<div class="out"></div><p class="note"></p><div class="row" style="flex-wrap:wrap"><button type="button" data-a="u">Aplicar al analizador</button><button type="button" data-a="c">Copiar</button></div>';
+  b.firstChild.textContent=r;b.dataset.v=r;
+  b.querySelector(".note").textContent=t("Nueva entropía aproximada: ","New approximate entropy: ")+Math.round(a.bits)+" bits. "+t("Conserva tu base reconocible; no la reutilices en otros sitios.","It keeps your recognizable base; don’t reuse it elsewhere.");
+};
+$("impo").onclick=async e=>{
+  const a=e.target.dataset.a,v=$("impo").dataset.v;if(!a||!v)return;
+  if(a==="u"){$("pw").value=v;render();renderAttack();$("pw").scrollIntoView({behavior:"smooth",block:"center"})}
+  else{const ok=await cpy(v);e.target.textContent=ok?"Copiado":"Selecciona y copia manualmente";setTimeout(()=>e.target.textContent="Copiar",1800)}
+};
+
+/* Informe PDF (sin la contraseña) */
+$("pdf").onclick=()=>{
+  const p=$("pw").value,m=$("pdfm");
+  if(!p){m.textContent=t("Escribe una contraseña para generar el informe.","Type a password to generate the report.");return}
+  if(!window.jspdf){m.textContent=t("No se pudo cargar la librería PDF (requiere internet).","The PDF library could not load (internet required).");return}
+  try{
+    const d=new window.jspdf.jsPDF();let y=18;
+    const line=(s,sz=10,b=0)=>{s=String(s).replace(/[–—]/g,"-").replace(/≈/g,"~");d.setFont("helvetica",b?"bold":"normal");d.setFontSize(sz);d.splitTextToSize(s,180).forEach(x=>{if(y>280){d.addPage();y=18}d.text(x,15,y);y+=sz*.4+1.8})};
+    line("Universidad Central del Este (UCE) - "+t("Ingeniería en Ciberseguridad","Cybersecurity Engineering"),9);
+    line(t("Informe de seguridad de contraseña","Password security report"),18,1);
+    line(new Date().toLocaleString(L==="en"?"en-US":"es-DO"),9);y+=3;
+    line(t("Nivel: ","Level: ")+$("lab").textContent,12,1);
+    line(t("Longitud: ","Length: ")+p.length+t(" caracteres"," characters"));
+    line(t("Entropía aproximada: ","Approximate entropy: ")+$("ent").textContent);
+    line(t("Tiempo de descifrado (fuerza bruta): ","Time to crack (brute force): ")+$("tm").textContent);y+=3;
+    line(t("Criterios","Criteria"),13,1);const falta=[];
+    document.querySelectorAll("#crit li").forEach(li=>{const ok=li.classList.contains("ok"),h=li.querySelector("small");
+      line((ok?"[OK] ":"[X] ")+li.querySelector("div").firstChild.textContent);if(h){line("      "+h.textContent,9);falta.push(h.textContent)}});y+=3;
+    line(t("Simulación de ataques","Attack simulation"),13,1);
+    document.querySelectorAll("#atk tr").forEach(r=>line([...r.children].map(c=>c.textContent).join("  |  ")));y+=3;
+    line(t("Recomendaciones","Recommendations"),13,1);
+    if(falta.length)falta.forEach(f=>line("- "+f));else line(t("- Cumple todos los criterios evaluados.","- Meets all evaluated criteria."));
+    line(t("- Usa una contraseña distinta para cada servicio, un gestor de contraseñas y verificación en dos pasos.","- Use a different password for every service, a password manager and two-step verification."));y+=3;
+    line(t("Nota de privacidad: la contraseña analizada NO se incluye en este informe.","Privacy note: the analyzed password is NOT included in this report."),9);
+    d.save("informe-contrasena-UCE.pdf");
+    m.textContent=t("Informe generado. Si no se descarga, abre la aplicación desde tu propio sitio web.","Report generated. If it doesn’t download, open the app from your own website.");
+  }catch(e){m.textContent=t("No se pudo crear el informe.","The report could not be created.")}
+};
+
+function initUI(){
+  let l="es";
+  try{const a=localStorage.getItem("uce_lg"),h=localStorage.getItem("uce_th");if(a)l=a;if(h)document.documentElement.dataset.theme=h}catch(e){}
+  themeLbl();setLang(l);
+}
+render();gen();renderAttack();initUI();
+</script>
+</body>
+</html>
